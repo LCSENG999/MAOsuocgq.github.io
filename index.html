@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自动化锚索测力计安装实训 - 现场实操版</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap');
+  :root {
+    --bg-primary: #1a1a2e; --bg-secondary: #16213e; --bg-card: #1e2a45;
+    --bg-hover: #253355; --accent-cyan: #00d4aa; --accent-blue: #0ea5e9;
+    --accent-orange: #f59e0b; --accent-red: #ef4444; --accent-green: #22c55e;
+    --text-primary: #e8eaf0; --text-secondary: #94a3b8; --text-dim: #64748b;
+    --border: #2d3a56;
+  }
+  body { font-family: 'Noto Sans SC', -apple-system, sans-serif; background: var(--bg-primary); color: var(--text-primary); overflow: hidden; height: 100vh; width: 100vw; user-select: none; }
+  .screen { display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
+  .screen.active { display: flex; }
+  #startScreen { flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 50%, #0f1b3d 100%); }
+  .start-bg-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(0,212,170,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,212,170,0.03) 1px, transparent 1px); background-size: 40px 40px; animation: gridMove 20s linear infinite; }
+  @keyframes gridMove { 0%{transform:translate(0,0)} 100%{transform:translate(40px,40px)} }
+  .start-content { position: relative; z-index: 1; text-align: center; max-width: 900px; width: 95%; }
+  .start-icon { width: 120px; height: 120px; margin: 0 auto 20px; background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)); border-radius: 30px; display: flex; align-items: center; justify-content: center; font-size: 56px; box-shadow: 0 10px 40px rgba(0,212,170,0.2); animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+  .start-title { font-size: 34px; font-weight: 900; margin-bottom: 6px; background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .start-subtitle { font-size: 15px; color: var(--text-secondary); margin-bottom: 16px; font-weight: 300; }
+  #startDiagramCanvas { display: block; margin: 0 auto 16px; width: 100%; max-width: 680px; height: auto; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-primary); }
+  .start-steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; max-width: 900px; margin: 0 auto 20px; padding: 0 10px; }
+  .start-step-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 4px; font-size: 10px; color: var(--text-secondary); text-align: center; transition: all 0.3s; }
+  .start-step-item:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); box-shadow: 0 0 20px rgba(0,212,170,0.3); }
+  .start-step-num { display: inline-block; width: 20px; height: 20px; line-height: 20px; background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)); color: var(--bg-primary); border-radius: 50%; font-size: 10px; font-weight: 700; margin-bottom: 3px; }
+  .btn-start { padding: 14px 50px; font-size: 18px; font-weight: 700; background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)); color: var(--bg-primary); border: none; border-radius: 14px; cursor: pointer; transition: all 0.3s; letter-spacing: 2px; }
+  .btn-start:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 8px 30px rgba(0,212,170,0.4); }
+  #gameScreen { flex-direction: column; background: var(--bg-primary); }
+  .top-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px; background: var(--bg-secondary); border-bottom: 1px solid var(--border); flex-shrink: 0; z-index: 10; }
+  .top-bar-left { display: flex; align-items: center; gap: 16px; }
+  .top-bar-title { font-size: 15px; font-weight: 700; color: var(--accent-cyan); white-space: nowrap; }
+  .top-bar-center { display: flex; align-items: center; gap: 18px; }
+  .stat-item { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+  .stat-icon { font-size: 16px; }
+  .stat-value { font-weight: 700; color: var(--accent-cyan); }
+  .stat-label { color: var(--text-dim); font-size: 11px; }
+  .progress-bar-container { width: 220px; height: 7px; background: var(--bg-card); border-radius: 4px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent-cyan), var(--accent-blue)); border-radius: 4px; transition: width 0.5s ease; }
+  .progress-text { font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+  .btn-hint { padding: 5px 12px; font-size: 11px; background: transparent; color: var(--accent-orange); border: 1px solid var(--accent-orange); border-radius: 6px; cursor: pointer; transition: all 0.3s; }
+  .btn-hint:hover { background: rgba(245,158,11,0.1); }
+  .btn-hint:disabled { opacity: 0.4; cursor: not-allowed; }
+  .game-body { display: flex; flex: 1; overflow: hidden; }
+  .toolbar { width: 150px; background: var(--bg-secondary); border-right: 1px solid var(--border); padding: 12px 10px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; flex-shrink: 0; }
+  .toolbar-title { font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; text-align: center; }
+  .tool-item { display: flex; align-items: center; gap: 6px; padding: 8px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; cursor: grab; transition: all 0.3s; font-size: 12px; }
+  .tool-item:hover { border-color: var(--accent-cyan); background: var(--bg-hover); box-shadow: 0 0 20px rgba(0,212,170,0.3); }
+  .tool-item:active { cursor: grabbing; }
+  .tool-item.used { opacity: 0.3; pointer-events: none; cursor: default; border-color: transparent; }
+  .tool-item.correct-flash { border-color: var(--accent-green); background: rgba(34,197,94,0.1); box-shadow: 0 0 15px rgba(34,197,94,0.3); }
+  .tool-item.wrong-flash { border-color: var(--accent-red); background: rgba(239,68,68,0.1); animation: shake 0.5s; }
+  .tool-emoji { font-size: 20px; flex-shrink: 0; }
+  .tool-name { font-size: 11px; color: var(--text-secondary); line-height: 1.3; }
+  .canvas-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+  #gameCanvas { display: block; border-radius: 8px; }
+  .step-info { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); background: rgba(30,42,69,0.95); border: 1px solid var(--border); border-radius: 12px; padding: 10px 22px; text-align: center; max-width: 520px; width: 92%; backdrop-filter: blur(10px); }
+  .step-info-title { font-size: 14px; font-weight: 700; color: var(--accent-cyan); margin-bottom: 3px; }
+  .step-info-desc { font-size: 11px; color: var(--text-secondary); line-height: 1.5; }
+  .hint-panel { position: absolute; top: 14px; right: 14px; background: rgba(30,42,69,0.95); border: 1px solid var(--accent-orange); border-radius: 10px; padding: 12px 16px; max-width: 280px; font-size: 11px; color: var(--accent-orange); line-height: 1.5; display: none; backdrop-filter: blur(10px); box-shadow: 0 0 15px rgba(245,158,11,0.15); }
+  .hint-panel.show { display: block; animation: fadeIn 0.3s; }
+  .hint-panel-title { font-weight: 700; margin-bottom: 3px; font-size: 12px; }
+  .feedback-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); padding: 16px 32px; border-radius: 14px; font-size: 18px; font-weight: 700; pointer-events: none; opacity: 0; transition: opacity 0.3s; backdrop-filter: blur(10px); }
+  .feedback-overlay.correct { background: rgba(34,197,94,0.15); border: 2px solid var(--accent-green); color: var(--accent-green); box-shadow: 0 0 30px rgba(34,197,94,0.2); }
+  .feedback-overlay.wrong { background: rgba(239,68,68,0.15); border: 2px solid var(--accent-red); color: var(--accent-red); box-shadow: 0 0 30px rgba(239,68,68,0.2); }
+  .feedback-overlay.show { opacity: 1; }
+  .right-panel { width: 200px; background: var(--bg-secondary); border-left: 1px solid var(--border); padding: 14px; overflow-y: auto; flex-shrink: 0; }
+  .right-panel-title { font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; text-align: center; }
+  .step-list-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; margin-bottom: 3px; font-size: 11px; color: var(--text-dim); transition: all 0.3s; }
+  .step-list-item.active { background: rgba(0,212,170,0.1); color: var(--accent-cyan); font-weight: 700; }
+  .step-list-item.completed { color: var(--accent-green); }
+  .step-list-item.completed .step-list-num { background: var(--accent-green); color: #fff; }
+  .step-list-num { width: 20px; height: 20px; line-height: 20px; text-align: center; background: var(--bg-card); border-radius: 50%; font-size: 9px; font-weight: 700; flex-shrink: 0; }
+  .step-list-item.active .step-list-num { background: var(--accent-cyan); color: var(--bg-primary); }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 50%{transform:translateX(5px)} 75%{transform:translateX(-5px)} }
+  .drag-ghost { position: fixed; pointer-events: none; z-index: 1000; padding: 6px 14px; background: rgba(30,42,69,0.95); border: 2px solid var(--accent-cyan); border-radius: 8px; font-size: 13px; color: var(--accent-cyan); font-weight: 700; box-shadow: 0 8px 30px rgba(0,0,0,0.4); backdrop-filter: blur(10px); transform: translate(-50%,-50%); }
+  /* End popup */
+  .end-popup { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 520px; max-width: 95vw; background: linear-gradient(135deg, rgba(26,26,46,0.97), rgba(22,33,62,0.97)); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 40px rgba(0,212,170,0.1); z-index: 1000; display: none; overflow: hidden; backdrop-filter: blur(16px); }
+  .end-popup.show { display: block; animation: popupIn .4s ease; }
+  @keyframes popupIn { from{opacity:0;transform:translate(-50%,-50%) scale(0.9)} to{opacity:1;transform:translate(-50%,-50%) scale(1)} }
+  .end-popup-titlebar { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; background: rgba(0,212,170,0.08); border-bottom: 1px solid var(--border); cursor: move; user-select: none; }
+  .end-popup-title { font-size: 14px; font-weight: 700; color: var(--accent-cyan); }
+  .end-popup-btns { display: flex; gap: 6px; }
+  .end-popup-btn { width: 24px; height: 24px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg-card); color: var(--text-secondary); font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+  .end-popup-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .end-popup-body { padding: 24px; text-align: center; overflow-y: auto; max-height: calc(90vh - 50px); }
+  .end-icon { font-size: 72px; margin-bottom: 16px; animation: float 3s ease-in-out infinite; }
+  .end-title { font-size: 32px; font-weight: 900; margin-bottom: 6px; background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .end-subtitle { font-size: 14px; color: var(--text-secondary); margin-bottom: 28px; }
+  .end-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 32px; }
+  .end-stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 20px 16px; text-align: center; }
+  .end-stat-value { font-size: 28px; font-weight: 900; background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .end-stat-label { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+  .end-grade { font-size: 64px; font-weight: 900; margin-bottom: 6px; }
+  .end-grade-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 24px; }
+  .end-stars { font-size: 32px; margin-bottom: 24px; letter-spacing: 6px; }
+  .btn-restart { padding: 12px 44px; font-size: 16px; font-weight: 700; background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)); color: var(--bg-primary); border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s; letter-spacing: 2px; }
+  .btn-restart:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 8px 30px rgba(0,212,170,0.4); }
+  .end-minimized-bar { position: fixed; bottom: 20px; right: 20px; background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)); color: var(--bg-primary); padding: 10px 20px; border-radius: 30px; font-size: 13px; font-weight: 700; cursor: pointer; z-index: 999; box-shadow: 0 4px 20px rgba(0,212,170,0.4); transition: all 0.3s; }
+  .end-minimized-bar:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,212,170,0.5); }
+  .behind-popup { filter: brightness(0.5); pointer-events: none; }
+</style>
+</head>
+<body>
+
+<!-- 开始屏 -->
+<div id="startScreen" class="screen active">
+  <div class="start-bg-grid"></div>
+  <div class="start-content">
+    <div class="start-icon">⚓</div>
+    <div class="start-title">锚索测力计安装实训</div>
+    <div class="start-subtitle">自动化监测 · 穿心式振弦锚索计 · 基坑/边坡锚索应力在线监测</div>
+    <canvas id="startDiagramCanvas" width="680" height="200"></canvas>
+    <div class="start-steps" id="startStepList"></div>
+    <button class="btn-start" onclick="startGame()">开 始 实 训</button>
+  </div>
+</div>
+
+<!-- 游戏屏 -->
+<div id="gameScreen" class="screen">
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <span class="top-bar-title">⚓ 锚索测力计安装实训</span>
+    </div>
+    <div class="top-bar-center">
+      <div class="stat-item"><span class="stat-icon">⏱</span><span class="stat-value" id="timerDisplay">00:00</span><span class="stat-label">用时</span></div>
+      <div class="stat-item"><span class="stat-icon">🏆</span><span class="stat-value" id="scoreDisplay">0</span><span class="stat-label">分</span></div>
+      <div class="progress-bar-container"><div class="progress-bar-fill" id="progressBar" style="width:0%"></div></div>
+      <span class="progress-text" id="progressText">0/6</span>
+    </div>
+    <button class="btn-hint" id="hintBtn" onclick="showHint()">💡 提示</button>
+  </div>
+  <div class="game-body">
+    <div class="toolbar" id="toolbar"><div class="toolbar-title">配件 / 工具</div></div>
+    <div class="canvas-area" id="canvasArea">
+      <canvas id="gameCanvas"></canvas>
+      <div class="step-info" id="stepInfo">
+        <div class="step-info-title" id="stepInfoTitle"></div>
+        <div class="step-info-desc" id="stepInfoDesc"></div>
+      </div>
+      <div class="hint-panel" id="hintPanel"><div class="hint-panel-title">💡 操作提示</div><div id="hintText"></div></div>
+      <div class="feedback-overlay" id="feedbackOverlay"></div>
+    </div>
+    <div class="right-panel"><div class="right-panel-title">安装步骤</div><div id="stepList"></div></div>
+  </div>
+</div>
+
+<!-- 评分弹窗 -->
+<div id="endScreen" class="end-popup">
+  <div class="end-popup-titlebar" id="endPopupTitlebar">
+    <span class="end-popup-title">🏆 安装完成 — 评分结果</span>
+    <div class="end-popup-btns">
+      <button class="end-popup-btn" onclick="minimizeEndScreen()" title="最小化">─</button>
+      <button class="end-popup-btn" onclick="closeEndScreen()" title="关闭并重新开始">✕</button>
+    </div>
+  </div>
+  <div class="end-popup-body">
+    <div class="end-icon">🎉</div>
+    <div class="end-title">安装完成!</div>
+    <div class="end-subtitle">锚索测力计系统已成功安装并调试</div>
+    <div class="end-stars" id="endStars"></div>
+    <div class="end-grade" id="endGrade"></div>
+    <div class="end-grade-label">综合评级</div>
+    <div class="end-stats">
+      <div class="end-stat-card"><div class="end-stat-value" id="endScore">0</div><div class="end-stat-label">总得分</div></div>
+      <div class="end-stat-card"><div class="end-stat-value" id="endTime">00:00</div><div class="end-stat-label">总用时</div></div>
+      <div class="end-stat-card"><div class="end-stat-value" id="endAccuracy">0%</div><div class="end-stat-label">操作准确率</div></div>
+    </div>
+    <button class="btn-restart" onclick="restartGame()">再 来 一 次</button>
+  </div>
+</div>
+<div id="endScreenMinimized" class="end-minimized-bar" onclick="restoreEndScreen()" style="display:none;">🏆 安装完成 — 点击查看评分</div>
+
+<script>
+// ===================== STEPS 数据 =====================
+const STEPS = [
+  {
+    id: 0, title: '锚索就位套入',
+    desc: '钢绞线穿束完成后清理干净。依次套入：下承压板 → 锚索计 → 上承压板。锚索计中心孔与钢绞线同心，摆正放平，严禁歪斜。',
+    hint: '拖拽「🔩 承压板+锚索计」到锚索头位置。注意居中对齐，同心穿入！',
+    tool: { emoji: '🔩', name: '承压板+锚索计' }, score: 150
+  },
+  {
+    id: 1, title: '安装锚具张拉锁定',
+    desc: '安装夹片锚具，按设计预应力分级张拉。张拉到位后锁紧锚具，锚索计被压紧承受全部锚索拉力。检查上下承压板无翘曲、无偏压。',
+    hint: '拖拽「🔧 锚具/千斤顶」到承压板上方。分级张拉，严禁偏心！',
+    tool: { emoji: '🔧', name: '锚具/千斤顶' }, score: 150
+  },
+  {
+    id: 2, title: '线缆引出与保护',
+    desc: '信号线理顺并预留松弛余量，防止张拉时拉断。线缆穿PE保护管沿锚索引至坡顶/基坑边采集箱，接头做防水密封，严禁裸露泡水。',
+    hint: '拖拽「🔌 PE保护管+信号线」沿锚索方向引出。预留余量，防水密封！',
+    tool: { emoji: '🔌', name: 'PE管+信号线' }, score: 120
+  },
+  {
+    id: 3, title: '安装防护罩',
+    desc: '锚索计外侧套防护罩，防止碎石、雨水、人为破坏。贴好编号标牌，与锚索编号对应，方便后期维护识别。',
+    hint: '拖拽「🛡️ 防护罩」套在锚索计外侧。贴好编号对应锚索编号！',
+    tool: { emoji: '🛡️', name: '防护罩' }, score: 100
+  },
+  {
+    id: 4, title: '接入采集系统',
+    desc: '线缆接入低功耗振弦采集模块，采集箱固定在稳定位置。太阳能板/蓄电池供电，4G/LoRa无线传输至监测平台。',
+    hint: '拖拽「📡 采集模块+供电」到采集箱位置。4G/LoRa无线上传！',
+    tool: { emoji: '📡', name: '采集模块+供电' }, score: 130
+  },
+  {
+    id: 5, title: '零点校准与参数设置',
+    desc: '张拉完成、应力稳定后清零。后台读取初始预应力值，设置拉力阈值报警。采集频率5~30分钟/次，开启温度补偿消除温漂。',
+    hint: '拖拽「⚙️ 校准/参数设置」到数据终端。稳定后才能清零！',
+    tool: { emoji: '⚙️', name: '校准/参数设置' }, score: 130
+  }
+];
+
+// ===================== STATE =====================
+let gameState = { currentStep: 0, score: 0, totalAttempts: 0, correctAttempts: 0, elapsedSeconds: 0, completed: false };
+let timerInterval = null, animFrame = null;
+
+// ===================== DOM =====================
+const startScreen = document.getElementById('startScreen');
+const gameScreen  = document.getElementById('gameScreen');
+const canvas      = document.getElementById('gameCanvas');
+const ctx         = canvas.getContext('2d');
+const toolbar     = document.getElementById('toolbar');
+const stepList    = document.getElementById('stepList');
+const hintPanel   = document.getElementById('hintPanel');
+const hintText    = document.getElementById('hintText');
+const feedbackOverlay = document.getElementById('feedbackOverlay');
+
+// ===================== 开始预览图 =====================
+function drawStartDiagram() {
+  const c = document.getElementById('startDiagramCanvas');
+  const ctx2 = c.getContext('2d');
+  const w = c.width, h = c.height;
+  // BG
+  ctx2.fillStyle = '#1a1a2e'; ctx2.fillRect(0, 0, w, h);
+  // 标题
+  ctx2.fillStyle = 'rgba(0,212,170,0.6)'; ctx2.font = 'bold 11px "Noto Sans SC",sans-serif'; ctx2.textAlign = 'center';
+  ctx2.fillText('穿心式锚索测力计 安装示意图', w / 2, 18);
+
+  const anchorX = w / 2, anchorY = h * 0.42;
+  // 支护桩/挡土墙 (左侧)
+  const wallW = 70;
+  ctx2.fillStyle = '#3a4a5a';
+  ctx2.fillRect(anchorX - 200, h * 0.1, wallW, h * 0.75);
+  ctx2.strokeStyle = '#5a7a9a'; ctx2.lineWidth = 1;
+  ctx2.strokeRect(anchorX - 200, h * 0.1, wallW, h * 0.75);
+  ctx2.fillStyle = 'rgba(90,122,154,0.5)'; ctx2.font = '9px "Noto Sans SC"'; ctx2.textAlign = 'center';
+  ctx2.fillText('支护桩/', anchorX - 165, h * 0.48);
+  ctx2.fillText('挡土墙', anchorX - 165, h * 0.58);
+
+  // 锚孔穿过墙
+  ctx2.fillStyle = '#1a1a2e';
+  ctx2.fillRect(anchorX - 200, anchorY - 5, wallW, 10);
+
+  // 钢绞线（水平）
+  const strandY = anchorY;
+  for (let i = -1; i <= 1; i++) {
+    const oy = i * 3;
+    ctx2.strokeStyle = '#d0a020'; ctx2.lineWidth = 1.5;
+    ctx2.beginPath(); ctx2.moveTo(anchorX - 280, strandY + oy); ctx2.lineTo(anchorX + 260, strandY + oy); ctx2.stroke();
+  }
+  ctx2.fillStyle = '#f0c030'; ctx2.font = 'bold 9px sans-serif'; ctx2.textAlign = 'left';
+  ctx2.fillText('钢绞线', anchorX - 275, strandY - 8);
+
+  // 下承压板
+  ctx2.fillStyle = '#4a6a8a';
+  ctx2.fillRect(anchorX - 110, strandY - 20, 30, 40);
+  ctx2.strokeStyle = '#6a9aaa'; ctx2.lineWidth = 1;
+  ctx2.strokeRect(anchorX - 110, strandY - 20, 30, 40);
+  ctx2.fillStyle = '#8ac0d0'; ctx2.font = '8px "Noto Sans SC"'; ctx2.textAlign = 'center';
+  ctx2.fillText('下承压板', anchorX - 95, strandY + 32);
+
+  // 锚索计主体（穿心圆环形）
+  const acX = anchorX - 40, acY = strandY;
+  ctx2.strokeStyle = '#00d4aa'; ctx2.lineWidth = 2;
+  ctx2.beginPath(); ctx2.ellipse(acX, acY, 32, 22, 0, 0, Math.PI * 2); ctx2.stroke();
+  ctx2.fillStyle = 'rgba(0,212,170,0.08)';
+  ctx2.beginPath(); ctx2.ellipse(acX, acY, 32, 22, 0, 0, Math.PI * 2); ctx2.fill();
+  // 内孔
+  ctx2.fillStyle = '#1a1a2e';
+  ctx2.beginPath(); ctx2.ellipse(acX, acY, 8, 6, 0, 0, Math.PI * 2); ctx2.fill();
+  ctx2.strokeStyle = '#3a5a7a'; ctx2.lineWidth = 1;
+  ctx2.beginPath(); ctx2.ellipse(acX, acY, 8, 6, 0, 0, Math.PI * 2); ctx2.stroke();
+  // 信号线引出
+  ctx2.strokeStyle = '#0ea5e9'; ctx2.lineWidth = 1.5; ctx2.setLineDash([3, 3]);
+  ctx2.beginPath(); ctx2.moveTo(acX, acY - 22); ctx2.lineTo(acX, acY - 50); ctx2.lineTo(acX + 60, acY - 50); ctx2.stroke();
+  ctx2.setLineDash([]);
+  ctx2.fillStyle = '#0ea5e9'; ctx2.font = '8px "Noto Sans SC"'; ctx2.textAlign = 'left';
+  ctx2.fillText('信号线', acX + 62, acY - 47);
+  // 标签
+  ctx2.fillStyle = '#00d4aa'; ctx2.font = 'bold 10px "Noto Sans SC"'; ctx2.textAlign = 'center';
+  ctx2.fillText('锚索计', acX, strandY + 36);
+
+  // 上承压板
+  ctx2.fillStyle = '#4a6a8a';
+  ctx2.fillRect(anchorX + 20, strandY - 20, 30, 40);
+  ctx2.strokeStyle = '#6a9aaa'; ctx2.lineWidth = 1;
+  ctx2.strokeRect(anchorX + 20, strandY - 20, 30, 40);
+  ctx2.fillStyle = '#8ac0d0'; ctx2.font = '8px "Noto Sans SC"'; ctx2.textAlign = 'center';
+  ctx2.fillText('上承压板', anchorX + 35, strandY + 32);
+
+  // 锚具
+  ctx2.fillStyle = '#6a4a2a';
+  ctx2.beginPath(); ctx2.moveTo(anchorX + 55, strandY - 18); ctx2.lineTo(anchorX + 90, strandY - 12); ctx2.lineTo(anchorX + 90, strandY + 12); ctx2.lineTo(anchorX + 55, strandY + 18); ctx2.closePath(); ctx2.fill();
+  ctx2.strokeStyle = '#9a7a4a'; ctx2.lineWidth = 1;
+  ctx2.beginPath(); ctx2.moveTo(anchorX + 55, strandY - 18); ctx2.lineTo(anchorX + 90, strandY - 12); ctx2.lineTo(anchorX + 90, strandY + 12); ctx2.lineTo(anchorX + 55, strandY + 18); ctx2.closePath(); ctx2.stroke();
+  ctx2.fillStyle = '#c8a870'; ctx2.font = '8px "Noto Sans SC"'; ctx2.textAlign = 'center';
+  ctx2.fillText('锚具', anchorX + 72, strandY + 30);
+
+  // 采集箱（右侧）
+  ctx2.fillStyle = '#1e2a45';
+  roundRect2(ctx2, anchorX + 160, strandY - 40, 80, 60, 5);
+  ctx2.fill();
+  ctx2.strokeStyle = '#0ea5e9'; ctx2.lineWidth = 1.5;
+  roundRect2(ctx2, anchorX + 160, strandY - 40, 80, 60, 5);
+  ctx2.stroke();
+  ctx2.fillStyle = '#0ea5e9'; ctx2.font = '9px "Noto Sans SC"'; ctx2.textAlign = 'center';
+  ctx2.fillText('采集箱', anchorX + 200, strandY - 22);
+  ctx2.fillStyle = '#22c55e'; ctx2.font = '8px sans-serif';
+  ctx2.fillText('4G ▲', anchorX + 200, strandY - 8);
+  ctx2.fillStyle = '#f59e0b';
+  ctx2.fillText('☀ 供电', anchorX + 200, strandY + 8);
+
+  // 底部说明
+  ctx2.fillStyle = 'rgba(148,163,184,0.7)'; ctx2.font = '9px "Noto Sans SC"'; ctx2.textAlign = 'center';
+  ctx2.fillText('布置：支护桩 → 下承压板 → 锚索计 → 上承压板 → 锚具 → 采集箱', w / 2, h - 8);
+}
+
+function roundRect2(c, x, y, w, h, r) {
+  c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.arcTo(x + w, y, x + w, y + r, r);
+  c.lineTo(x + w, y + h - r); c.arcTo(x + w, y + h, x + w - r, y + h, r);
+  c.lineTo(x + r, y + h); c.arcTo(x, y + h, x, y + h - r, r);
+  c.lineTo(x, y + r); c.arcTo(x, y, x + r, y, r); c.closePath();
+}
+
+// ===================== GAME INIT =====================
+function init() {
+  drawStartDiagram();
+  const sl = document.getElementById('startStepList');
+  sl.innerHTML = '';
+  STEPS.forEach((s, i) => {
+    const d = document.createElement('div'); d.className = 'start-step-item';
+    d.innerHTML = `<div><span class="start-step-num">${i + 1}</span></div>${s.tool.emoji} ${s.title}`;
+    sl.appendChild(d);
+  });
+}
+
+function startGame() {
+  gameState = { currentStep: 0, score: 0, totalAttempts: 0, correctAttempts: 0, elapsedSeconds: 0, completed: false };
+  showScreen(gameScreen);
+  resizeCanvas();
+  buildToolbar();
+  buildStepList();
+  updateProgress();
+  startTimer();
+  startAnimation();
+}
+
+function showScreen(s) {
+  document.querySelectorAll('.screen').forEach(e => e.classList.remove('active'));
+  s.classList.add('active');
+}
+
+function restartGame() {
+  stopAnimation(); stopTimer();
+  document.getElementById('endScreen').classList.remove('show');
+  document.getElementById('endScreenMinimized').style.display = 'none';
+  gameScreen.classList.remove('behind-popup');
+  hintPanel.classList.remove('show');
+  showScreen(startScreen);
+}
+
+function resizeCanvas() {
+  const area = document.getElementById('canvasArea');
+  canvas.width = area.clientWidth;
+  canvas.height = area.clientHeight;
+}
+
+function buildToolbar() {
+  toolbar.querySelectorAll('.tool-item').forEach(i => i.remove());
+  STEPS.forEach((s, i) => {
+    const d = document.createElement('div'); d.className = 'tool-item'; d.dataset.step = i;
+    d.setAttribute('draggable', i === gameState.currentStep ? 'true' : 'false');
+    d.innerHTML = `<span class="tool-emoji">${s.tool.emoji}</span><span class="tool-name">${s.tool.name}</span>`;
+    toolbar.appendChild(d);
+  });
+  updateToolbarState();
+}
+
+function buildStepList() {
+  stepList.innerHTML = '';
+  STEPS.forEach((s, i) => {
+    const d = document.createElement('div'); d.className = 'step-list-item';
+    d.innerHTML = `<span class="step-list-num">${i + 1}</span><span>${s.title}</span>`;
+    stepList.appendChild(d);
+  });
+  updateStepListState();
+}
+
+function updateProgress() {
+  const total = STEPS.length, done = gameState.currentStep;
+  document.getElementById('progressBar').style.width = (done / total * 100) + '%';
+  document.getElementById('progressText').textContent = `${done}/${total}`;
+  document.getElementById('scoreDisplay').textContent = gameState.score;
+}
+
+function updateToolbarState() {
+  toolbar.querySelectorAll('.tool-item').forEach((item, i) => {
+    const used = i < gameState.currentStep;
+    item.classList.toggle('used', used);
+    item.setAttribute('draggable', i === gameState.currentStep ? 'true' : 'false');
+    if (i > gameState.currentStep && !used) item.style.opacity = '0.5';
+    else if (!used) item.style.opacity = '';
+  });
+}
+
+function updateStepListState() {
+  stepList.querySelectorAll('.step-list-item').forEach((item, i) => {
+    item.classList.remove('active', 'completed');
+    if (i < gameState.currentStep) item.classList.add('completed');
+    else if (i === gameState.currentStep && !gameState.completed) item.classList.add('active');
+  });
+  const step = STEPS[gameState.currentStep];
+  if (step && !gameState.completed) {
+    document.getElementById('stepInfoTitle').textContent = `步骤${gameState.currentStep + 1}/${STEPS.length}：${step.title}`;
+    document.getElementById('stepInfoDesc').textContent = step.desc;
+  }
+}
+
+function startTimer() {
+  stopTimer(); gameState.elapsedSeconds = 0;
+  timerInterval = setInterval(() => {
+    gameState.elapsedSeconds++;
+    const m = String(Math.floor(gameState.elapsedSeconds / 60)).padStart(2, '0');
+    const s = String(gameState.elapsedSeconds % 60).padStart(2, '0');
+    document.getElementById('timerDisplay').textContent = m + ':' + s;
+  }, 1000);
+}
+function stopTimer() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } }
+
+function showHint() {
+  const step = STEPS[gameState.currentStep]; if (!step) return;
+  hintText.textContent = step.hint;
+  hintPanel.classList.toggle('show');
+}
+
+function showFeedback(type) {
+  feedbackOverlay.textContent = type === 'correct' ? '✅ 正确! +' + STEPS[gameState.currentStep].score + '分' : '❌ 位置不对，再试一次';
+  feedbackOverlay.className = 'feedback-overlay ' + type + ' show';
+  const item = toolbar.querySelector(`.tool-item[data-step="${gameState.currentStep}"]`);
+  if (item) { item.classList.add(type === 'correct' ? 'correct-flash' : 'wrong-flash'); setTimeout(() => item.classList.remove('correct-flash', 'wrong-flash'), 600); }
+  setTimeout(() => { feedbackOverlay.classList.remove('show'); }, 1200);
+}
+
+// ===================== DROP ZONE =====================
+function getDropZone() {
+  const cw = canvas.width, ch = canvas.height;
+  const cx = cw / 2, anchorY = ch * 0.45;
+  // 锚索计装置中心 X 偏移（布局见 drawScene）
+  // 装置从 cx-160 到 cx+100，分布如下：
+  // 步骤0：下承压板+锚索计+上承压板区 → cx-120 ~ cx+80
+  // 步骤1：锚具区 → cx+60 ~ cx+130
+  // 步骤2：线缆区 → 整个锚索轴线（宽区域）
+  // 步骤3：锚索计防护罩 → cx-120 ~ cx+80
+  // 步骤4：采集箱区 → cx+170 ~ cx+270
+  // 步骤5：参数终端 → cx+170 ~ cx+270
+  switch (gameState.currentStep) {
+    case 0: return { x: cx - 145, y: anchorY - 55, w: 220, h: 110 };
+    case 1: return { x: cx + 50, y: anchorY - 40, w: 100, h: 80 };
+    case 2: return { x: cx - 145, y: anchorY - 60, w: 330, h: 120 };
+    case 3: return { x: cx - 130, y: anchorY - 60, w: 200, h: 120 };
+    case 4: return { x: cx + 160, y: anchorY - 70, w: 130, h: 130 };
+    case 5: return { x: cx + 160, y: anchorY - 70, w: 130, h: 130 };
+    default: return null;
+  }
+}
+
+function isInZone(x, y, zone) { return x >= zone.x && x <= zone.x + zone.w && y >= zone.y && y <= zone.y + zone.h; }
+
+function onCorrectDrop() {
+  gameState.score += STEPS[gameState.currentStep].score;
+  gameState.correctAttempts++;
+  showFeedback('correct');
+  gameState.currentStep++;
+  updateProgress(); updateToolbarState(); updateStepListState();
+  if (gameState.currentStep >= STEPS.length) {
+    gameState.completed = true;
+    stopAnimation();
+    setTimeout(showEndScreen, 800);
+  }
+}
+function onWrongDrop() { gameState.totalAttempts++; showFeedback('wrong'); }
+
+// ===================== DRAG & DROP =====================
+let dragData = null, touchDragStep = null;
+toolbar.addEventListener('dragstart', e => {
+  const item = e.target.closest('.tool-item'); if (!item) return;
+  dragData = { step: parseInt(item.dataset.step) };
+  e.dataTransfer.setData('text/plain', ''); e.dataTransfer.effectAllowed = 'move';
+});
+toolbar.addEventListener('dragend', () => { dragData = null; });
+document.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
+canvas.addEventListener('drop', e => {
+  e.preventDefault(); if (!dragData || dragData.step !== gameState.currentStep || gameState.completed) return;
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+  const zone = getDropZone();
+  if (zone && isInZone(x, y, zone)) { gameState.totalAttempts++; onCorrectDrop(); } else { onWrongDrop(); }
+  dragData = null;
+});
+
+// Touch support
+let ghostEl = null;
+toolbar.addEventListener('touchstart', e => {
+  const item = e.target.closest('.tool-item'); if (!item) return;
+  touchDragStep = parseInt(item.dataset.step);
+  if (touchDragStep !== gameState.currentStep) return;
+  const t = e.touches[0];
+  ghostEl = document.createElement('div'); ghostEl.className = 'drag-ghost';
+  ghostEl.textContent = STEPS[touchDragStep].tool.emoji + ' ' + STEPS[touchDragStep].tool.name;
+  ghostEl.style.left = t.clientX + 'px'; ghostEl.style.top = t.clientY + 'px';
+  document.body.appendChild(ghostEl);
+  e.preventDefault();
+}, { passive: false });
+document.addEventListener('touchmove', e => {
+  if (touchDragStep === null || !ghostEl) return;
+  const t = e.touches[0]; ghostEl.style.left = t.clientX + 'px'; ghostEl.style.top = t.clientY + 'px';
+  e.preventDefault();
+}, { passive: false });
+document.addEventListener('touchend', e => {
+  if (touchDragStep === null) return;
+  if (ghostEl) { ghostEl.remove(); ghostEl = null; }
+  if (touchDragStep !== gameState.currentStep) { touchDragStep = null; return; }
+  const t = e.changedTouches[0];
+  const rect = canvas.getBoundingClientRect();
+  const x = (t.clientX - rect.left) * (canvas.width / rect.width);
+  const y = (t.clientY - rect.top) * (canvas.height / rect.height);
+  const zone = getDropZone();
+  if (zone && isInZone(x, y, zone)) { gameState.totalAttempts++; onCorrectDrop(); } else { onWrongDrop(); }
+  touchDragStep = null;
+});
+
+// ===================== DRAWING =====================
+function roundRect(c, x, y, w, h, r) {
+  c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.arcTo(x + w, y, x + w, y + r, r);
+  c.lineTo(x + w, y + h - r); c.arcTo(x + w, y + h, x + w - r, y + h, r);
+  c.lineTo(x + r, y + h); c.arcTo(x, y + h, x, y + h - r, r);
+  c.lineTo(x, y + r); c.arcTo(x, y, x + r, y, r); c.closePath();
+}
+
+function drawBg(cw, ch) {
+  // 天空/背景
+  const sky = ctx.createLinearGradient(0, 0, 0, ch * 0.5);
+  sky.addColorStop(0, '#0a1628'); sky.addColorStop(1, '#16213e');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, cw, ch * 0.5);
+  // 土层（下半）
+  const soil = ctx.createLinearGradient(0, ch * 0.5, 0, ch);
+  soil.addColorStop(0, '#2a2018'); soil.addColorStop(1, '#1a140e');
+  ctx.fillStyle = soil; ctx.fillRect(0, ch * 0.5, cw, ch * 0.5);
+  // 网格
+  ctx.strokeStyle = 'rgba(0,212,170,0.03)'; ctx.lineWidth = 1;
+  for (let i = 0; i < cw; i += 40) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, ch); ctx.stroke(); }
+  for (let j = 0; j < ch; j += 40) { ctx.beginPath(); ctx.moveTo(0, j); ctx.lineTo(cw, j); ctx.stroke(); }
+  // 地面线
+  ctx.strokeStyle = 'rgba(90,74,48,0.5)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, ch * 0.5); ctx.lineTo(cw, ch * 0.5); ctx.stroke();
+  ctx.fillStyle = 'rgba(148,163,184,0.4)'; ctx.font = '10px "Noto Sans SC"'; ctx.textAlign = 'left';
+  ctx.fillText('▲ 地表', 10, ch * 0.5 - 4);
+}
+
+// 支护桩 / 挡土墙
+function drawWall(cx, anchorY) {
+  const ch = canvas.height;
+  // 墙体
+  ctx.fillStyle = '#3a4a5a';
+  roundRect(ctx, cx - 250, anchorY - ch * 0.28, 75, ch * 0.7, 4);
+  ctx.fill();
+  ctx.strokeStyle = '#5a7a9a'; ctx.lineWidth = 1.5;
+  roundRect(ctx, cx - 250, anchorY - ch * 0.28, 75, ch * 0.7, 4);
+  ctx.stroke();
+  // 纹理竖线
+  ctx.strokeStyle = 'rgba(90,122,154,0.3)'; ctx.lineWidth = 1;
+  for (let i = 0; i < 5; i++) {
+    const lx = cx - 248 + i * 14;
+    ctx.beginPath(); ctx.moveTo(lx, anchorY - ch * 0.28 + 4); ctx.lineTo(lx, anchorY + ch * 0.42 - 4); ctx.stroke();
+  }
+  // 标签
+  ctx.fillStyle = 'rgba(90,122,154,0.8)'; ctx.font = 'bold 9px "Noto Sans SC"'; ctx.textAlign = 'center';
+  ctx.fillText('支护桩', cx - 213, anchorY - ch * 0.1);
+  ctx.fillText('/ 挡土墙', cx - 213, anchorY - ch * 0.1 + 14);
+  // 锚孔通道
+  ctx.fillStyle = '#1a1a2e';
+  ctx.fillRect(cx - 250, anchorY - 7, 75, 14);
+}
+
+// 钢绞线
+function drawStrands(cx, anchorY) {
+  const cw = canvas.width;
+  const strandColors = ['#c8900a', '#d8a010', '#c89010'];
+  for (let i = -1; i <= 1; i++) {
+    ctx.strokeStyle = strandColors[i + 1]; ctx.lineWidth = i === 0 ? 2 : 1.5;
+    ctx.beginPath(); ctx.moveTo(cx - 330, anchorY + i * 3); ctx.lineTo(cw - 20, anchorY + i * 3); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(200,144,16,0.7)'; ctx.font = '9px "Noto Sans SC"'; ctx.textAlign = 'left';
+  ctx.fillText('↔ 钢绞线 (锚索)', cx - 325, anchorY - 8);
+}
+
+// 下承压板
+function drawLowerPlate(cx, anchorY) {
+  ctx.fillStyle = '#4a6a8a';
+  ctx.fillRect(cx - 135, anchorY - 28, 32, 56);
+  ctx.strokeStyle = '#7aaad0'; ctx.lineWidth = 1.5;
+  ctx.strokeRect(cx - 135, anchorY - 28, 32, 56);
+  // 螺栓孔
+  ctx.fillStyle = '#2a3a4a';
+  ctx.beginPath(); ctx.arc(cx - 119, anchorY - 18, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx - 119, anchorY + 18, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#8ac0d0'; ctx.font = '8px "Noto Sans SC"'; ctx.textAlign = 'center';
+  ctx.fillText('下承压板', cx - 119, anchorY + 42);
+}
+
+// 锚索计（穿心圆环）
+function drawLoadCell(cx, anchorY) {
+  const lx = cx - 40;
+  // 外壳（椭圆筒）
+  const grad = ctx.createLinearGradient(lx - 38, 0, lx + 38, 0);
+  grad.addColorStop(0, '#2a4a6a');
+  grad.addColorStop(0.4, '#3a6a8a');
+  grad.addColorStop(0.6, '#4a8aaa');
+  grad.addColorStop(1, '#2a4a6a');
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.ellipse(lx, anchorY, 38, 26, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#00d4aa'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(lx, anchorY, 38, 26, 0, 0, Math.PI * 2); ctx.stroke();
+  // 侧面高光线
+  ctx.strokeStyle = 'rgba(0,212,170,0.3)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(lx, anchorY - 8, 36, 4, 0, 0, Math.PI); ctx.stroke();
+  // 穿心孔
+  ctx.fillStyle = '#1a1a2e';
+  ctx.beginPath(); ctx.ellipse(lx, anchorY, 9, 7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#3a5a7a'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(lx, anchorY, 9, 7, 0, 0, Math.PI * 2); ctx.stroke();
+  // 振弦内部示意（脉冲线）
+  const t = Date.now() / 800;
+  ctx.strokeStyle = `rgba(0,212,170,${0.4 + Math.sin(t) * 0.2})`; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let dx = -24; dx <= 24; dx += 2) {
+    const dy = Math.sin((dx + t * 8) * 0.5) * 5;
+    if (dx === -24) ctx.moveTo(lx + dx, anchorY + dy);
+    else ctx.lineTo(lx + dx, anchorY + dy);
+  }
+  ctx.stroke();
+  // 信号线引出（顶部）
+  ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(lx + 10, anchorY - 26); ctx.lineTo(lx + 10, anchorY - 55); ctx.lineTo(lx + 80, anchorY - 55); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#0ea5e9'; ctx.font = '8px "Noto Sans SC"'; ctx.textAlign = 'left';
+  ctx.fillText('振弦信号线', lx + 82, anchorY - 52);
+  // 标签
+  ctx.fillStyle = '#00d4aa'; ctx.font = 'bold 10px "Noto Sans SC"'; ctx.textAlign = 'center';
+  ctx.fillText('穿心锚索计', lx, anchorY + 42);
+}
+
+// 上承压板
+function drawUpperPlate(cx, anchorY) {
+  ctx.fillStyle = '#4a6a8a';
+  ctx.fillRect(cx + 58, anchorY - 28, 32, 56);
+  ctx.strokeStyle = '#7aaad0'; ctx.lineWidth = 1.5;
+  ctx.strokeRect(cx + 58, anchorY - 28, 32, 56);
+  ctx.fillStyle = '#2a3a4a';
+  ctx.beginPath(); ctx.arc(cx + 74, anchorY - 18, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx + 74, anchorY + 18, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#8ac0d0'; ctx.font = '8px "Noto Sans SC"'; ctx.textAlign = 'center';
+  ctx.fillText('上承压板', cx + 74, anchorY + 42);
+}
+
+// 锚具（楔形夹片）
+function drawAnchor(cx, anchorY) {
+  const ax = cx + 95;
+  ctx.fillStyle = '#5a3a1a';
+  ctx.beginPath();
+  ctx.moveTo(ax, anchorY - 22); ctx.lineTo(ax + 40, anchorY - 14);
+  ctx.lineTo(ax + 40, anchorY + 14); ctx.lineTo(ax, anchorY + 22); ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#9a7a4a'; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(ax, anchorY - 22); ctx.lineTo(ax + 40, anchorY - 14);
+  ctx.lineTo(ax + 40, anchorY + 14); ctx.lineTo(ax, anchorY + 22); ctx.closePath();
+  ctx.stroke();
+  // 夹片纹理
+  ctx.strokeStyle = 'rgba(154,122,74,0.5)'; ctx.lineWidth = 1;
+  for (let i = 1; i < 4; i++) {
+    const lx = ax + i * 10;
+    const yt = anchorY - 22 + i * 2;
+    const yb = anchorY + 22 - i * 2;
+    ctx.beginPath(); ctx.moveTo(lx, yt); ctx.lineTo(lx, yb); ctx.stroke();
+  }
+  ctx.fillStyle = '#c8a870'; ctx.font = 'bold 9px "Noto Sans SC"'; ctx.textAlign = 'center';
+  ctx.fillText('锚具', ax + 20, anchorY + 38);
+}
+
+// PE保护管 + 线缆
+function drawCable(cx, anchorY) {
+  const cw = canvas.width;
+  // PE管（上方折线）
+  ctx.strokeStyle = '#4a8a6a'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - 40 + 10, anchorY - 56);
+  ctx.lineTo(cx + 60, anchorY - 56);
+  ctx.lineTo(cx + 80, anchorY - 75);
+  ctx.lineTo(cx + 160, anchorY - 75);
+  ctx.lineTo(cx + 175, anchorY - 60);
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+  // 信号线（内层）
+  ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(cx - 40 + 10, anchorY - 56);
+  ctx.lineTo(cx + 80, anchorY - 56);
+  ctx.lineTo(cx + 80, anchorY - 74);
+  ctx.lineTo(cx + 175, anchorY - 74);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // 防水接头
+  ctx.fillStyle = '#2a6a8a';
+  ctx.beginPath(); ctx.arc(cx + 80, anchorY - 65, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#4aaada'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(cx + 80, anchorY - 65, 6, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#4aaada'; ctx.font = '8px "Noto Sans SC"'; ctx.textAlign = 'center';
+  ctx.fillText('防水接头', cx + 80, anchorY - 52);
+  // 标签
+  ctx.fillStyle = '#4a8a6a'; ctx.font = '8px "Noto Sans SC"'; ctx.textAlign = 'left';
+  ctx.fillText('PE保护管', cx + 85, anchorY - 78);
+}
+
+// 防护罩
+function drawGuard(cx, anchorY) {
+  const lx = cx - 40;
+  // 半透明保护罩轮廓
+  ctx.fillStyle = 'rgba(30,80,60,0.25)';
+  ctx.beginPath(); ctx.ellipse(lx, anchorY, 50, 36, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.ellipse(lx, anchorY, 50, 36, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+  // 编号标签
+  ctx.fillStyle = 'rgba(34,197,94,0.15)';
+  roundRect(ctx, lx - 22, anchorY - 55, 44, 16, 4); ctx.fill();
+  ctx.fillStyle = '#22c55e'; ctx.font = 'bold 9px "Noto Sans SC"'; ctx.textAlign = 'center';
+  ctx.fillText('ANC-01', lx, anchorY - 44);
+  ctx.fillStyle = '#22c55e'; ctx.font = '8px "Noto Sans SC"';
+  ctx.fillText('防护罩', lx, anchorY + 54);
+}
+
+// 采集箱 + 供电
+function drawCollectionBox(cx, anchorY) {
+  const bx = cx + 165, by = anchorY - 75;
+  // 箱体
+  ctx.fillStyle = '#1e2a45';
+  roundRect(ctx, bx, by, 120, 90, 6); ctx.fill();
+  ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 2;
+  roundRect(ctx, bx, by, 120, 90, 6); ctx.stroke();
+  // IP 防护等级标识
+  ctx.fillStyle = 'rgba(14,165,233,0.15)';
+  roundRect(ctx, bx + 8, by + 8, 44, 14, 3); ctx.fill();
+  ctx.fillStyle = '#0ea5e9'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('IP65', bx + 14, by + 19);
+  // 采集模块
+  ctx.fillStyle = '#253355';
+  roundRect(ctx, bx + 8, by + 26, 50, 22, 3); ctx.fill();
+  ctx.strokeStyle = '#00d4aa'; ctx.lineWidth = 1;
+  roundRect(ctx, bx + 8, by + 26, 50, 22, 3); ctx.stroke();
+  ctx.fillStyle = '#00d4aa'; ctx.font = '8px "Noto Sans SC"'; ctx.textAlign = 'center';
+  ctx.fillText('振弦采集', bx + 33, by + 41);
+  // LED 状态灯
+  const t = Date.now() / 1000;
+  const ledOn = Math.sin(t * 2.5) > 0;
+  ctx.fillStyle = ledOn ? '#22c55e' : '#1a4a2e';
+  ctx.shadowColor = ledOn ? '#22c55e' : 'transparent'; ctx.shadowBlur = ledOn ? 5 : 0;
+  ctx.beginPath(); ctx.arc(bx + 64, by + 37, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  // 4G 天线
+  ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(bx + 80, by); ctx.lineTo(bx + 80, by - 22); ctx.stroke();
+  ctx.fillStyle = '#4a7a5a';
+  ctx.beginPath(); ctx.arc(bx + 80, by - 24, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#22c55e'; ctx.font = '8px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('4G', bx + 80, by - 28);
+  // 太阳能板（简）
+  ctx.fillStyle = '#1a2a4a';
+  ctx.fillRect(bx + 90, by + 10, 24, 16);
+  ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 0.5;
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(bx + 90 + i * 8, by + 10); ctx.lineTo(bx + 90 + i * 8, by + 26); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(bx + 90, by + 18); ctx.lineTo(bx + 114, by + 18); ctx.stroke();
+  ctx.fillStyle = '#f59e0b'; ctx.font = '7px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('☀', bx + 102, by + 34);
+  // 箱体标签
+  ctx.fillStyle = '#0ea5e9'; ctx.font = 'bold 10px "Noto Sans SC"'; ctx.textAlign = 'center';
+  ctx.fillText('低功耗采集箱', bx + 60, by + 60);
+  ctx.fillStyle = '#94a3b8'; ctx.font = '8px "Noto Sans SC"';
+  ctx.fillText('振弦 · 4G · 太阳能', bx + 60, by + 74);
+}
+
+// 参数终端面板
+function drawParamPanel(cx, anchorY) {
+  const bx = cx + 165, by = anchorY - 75;
+  // 覆盖在采集箱上显示参数
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  roundRect(ctx, bx + 2, by + 2, 116, 86, 5); ctx.fill();
+  ctx.strokeStyle = '#00d4aa'; ctx.lineWidth = 1.5;
+  roundRect(ctx, bx + 2, by + 2, 116, 86, 5); ctx.stroke();
+  const params = [
+    { label: '当前拉力', val: '★ 1842 kN', col: '#00d4aa' },
+    { label: '初始预应力', val: '1800 kN', col: '#8ac0d0' },
+    { label: '报警阈值', val: '2200 kN', col: '#f59e0b' },
+    { label: '采集间隔', val: '15 min', col: '#94a3b8' },
+    { label: '温度补偿', val: '开启 ✔', col: '#22c55e' },
+  ];
+  ctx.font = '7.5px "Noto Sans SC"'; ctx.textAlign = 'left';
+  params.forEach((p, i) => {
+    const py = by + 16 + i * 15;
+    ctx.fillStyle = 'rgba(148,163,184,0.6)'; ctx.fillText(p.label + ':', bx + 8, py);
+    ctx.fillStyle = p.col; ctx.textAlign = 'right'; ctx.fillText(p.val, bx + 113, py);
+    ctx.textAlign = 'left';
+  });
+}
+
+function drawDropZoneAnim() {
+  const zone = getDropZone(); if (!zone) return;
+  ctx.save();
+  const t = Date.now() / 600;
+  const alpha = 0.18 + Math.sin(t) * 0.1;
+  ctx.strokeStyle = `rgba(0,212,170,${alpha})`; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
+  ctx.lineDashOffset = -Date.now() / 50;
+  roundRect(ctx, zone.x, zone.y, zone.w, zone.h, 10); ctx.stroke();
+  ctx.fillStyle = `rgba(0,212,170,${alpha * 0.3})`; roundRect(ctx, zone.x, zone.y, zone.w, zone.h, 10); ctx.fill();
+  ctx.setLineDash([]); ctx.restore();
+}
+
+// ===================== DRAW SCENE =====================
+function drawScene() {
+  const cw = canvas.width, ch = canvas.height;
+  const cx = cw / 2, anchorY = ch * 0.45;
+  const s = gameState.completed ? STEPS.length : gameState.currentStep;
+  ctx.clearRect(0, 0, cw, ch);
+  drawBg(cw, ch);
+  drawWall(cx, anchorY);
+  drawStrands(cx, anchorY);
+  // 步骤0+：承压板 + 锚索计（就位后）
+  if (s > 0) {
+    drawLowerPlate(cx, anchorY);
+    drawLoadCell(cx, anchorY);
+    drawUpperPlate(cx, anchorY);
+  }
+  // 步骤1+：锚具张拉
+  if (s > 1) drawAnchor(cx, anchorY);
+  // 步骤2+：线缆保护管
+  if (s > 2) drawCable(cx, anchorY);
+  // 步骤3+：防护罩
+  if (s > 3) drawGuard(cx, anchorY);
+  // 步骤4+：采集箱
+  if (s > 4) drawCollectionBox(cx, anchorY);
+  // 步骤5+：参数校准
+  if (s > 5) { drawCollectionBox(cx, anchorY); drawParamPanel(cx, anchorY); }
+  // 底部场景说明
+  ctx.fillStyle = 'rgba(148,163,184,0.4)'; ctx.font = '9px "Noto Sans SC"'; ctx.textAlign = 'center';
+  ctx.fillText('场景：基坑锚索 · 锚索计自动化监测系统', cw / 2, ch - 8);
+  // 虚线放置区
+  if (!gameState.completed) drawDropZoneAnim();
+}
+
+function startAnimation() { function loop() { drawScene(); animFrame = requestAnimationFrame(loop); } loop(); }
+function stopAnimation() { if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; } }
+
+// ===================== END SCREEN =====================
+function showEndScreen() {
+  const accuracy = gameState.totalAttempts > 0 ? Math.round(gameState.correctAttempts / gameState.totalAttempts * 100) : 100;
+  let stars = 5; if (accuracy < 90) stars = 4; if (accuracy < 75) stars = 3; if (accuracy < 60) stars = 2; if (accuracy < 40) stars = 1;
+  let grade = 'S', gradeColor = '#fbbf24';
+  if (accuracy < 90 || gameState.elapsedSeconds > 240) { grade = 'A'; gradeColor = '#00d4aa'; }
+  if (accuracy < 75 || gameState.elapsedSeconds > 380) { grade = 'B'; gradeColor = '#0ea5e9'; }
+  if (accuracy < 60) { grade = 'C'; gradeColor = '#f59e0b'; }
+  if (accuracy < 40) { grade = 'D'; gradeColor = '#ef4444'; }
+  document.getElementById('endScore').textContent = gameState.score;
+  const m = String(Math.floor(gameState.elapsedSeconds / 60)).padStart(2, '0');
+  const sec = String(gameState.elapsedSeconds % 60).padStart(2, '0');
+  document.getElementById('endTime').textContent = m + ':' + sec;
+  document.getElementById('endAccuracy').textContent = accuracy + '%';
+  document.getElementById('endStars').textContent = '⭐'.repeat(stars) + '☆'.repeat(5 - stars);
+  const ge = document.getElementById('endGrade'); ge.textContent = grade; ge.style.color = gradeColor;
+  document.getElementById('endScreen').classList.add('show');
+  gameScreen.classList.add('behind-popup');
+  document.getElementById('endScreenMinimized').style.display = 'none';
+}
+function minimizeEndScreen() { document.getElementById('endScreen').classList.remove('show'); document.getElementById('endScreenMinimized').style.display = 'block'; }
+function restoreEndScreen() { document.getElementById('endScreen').classList.add('show'); document.getElementById('endScreenMinimized').style.display = 'none'; }
+function closeEndScreen() { restartGame(); }
+
+// 拖动弹窗
+(function () {
+  const popup = document.getElementById('endScreen');
+  const titlebar = document.getElementById('endPopupTitlebar');
+  let dragging = false, ox = 0, oy = 0;
+  titlebar.addEventListener('mousedown', e => {
+    dragging = true; ox = e.clientX - popup.offsetLeft; oy = e.clientY - popup.offsetTop;
+    popup.style.transform = 'none';
+    popup.style.left = (popup.getBoundingClientRect().left) + 'px';
+    popup.style.top = (popup.getBoundingClientRect().top) + 'px';
+  });
+  document.addEventListener('mousemove', e => { if (!dragging) return; popup.style.left = (e.clientX - ox) + 'px'; popup.style.top = (e.clientY - oy) + 'px'; });
+  document.addEventListener('mouseup', () => { dragging = false; });
+})();
+
+// ===================== RESIZE =====================
+window.addEventListener('resize', () => { if (gameScreen.classList.contains('active')) resizeCanvas(); });
+
+// ===================== INIT =====================
+init();
+</script>
+</body>
+</html>
